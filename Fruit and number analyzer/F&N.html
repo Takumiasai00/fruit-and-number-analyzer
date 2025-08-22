@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fruit & Number Analyzer</title>
+  <style>
+    :root{
+      --bg:#0f1220;
+      --card:#151935;
+      --muted:#a9b0d0;
+      --text:#e8ebff;
+      --accent:#7c5cff;
+      --accent-2:#3ee0ad;
+      --danger:#ff6b6b;
+      --ok:#22c55e;
+      --border:rgba(255,255,255,.08);
+      --shadow: 0 8px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--text);
+      background: radial-gradient(1200px 800px at 80% -10%, rgba(124,92,255,.25), transparent 60%),
+                  radial-gradient(900px 600px at -10% 20%, rgba(62,224,173,.18), transparent 50%),
+                  var(--bg);
+    }
+    .container{ 
+      max-width:1100px; margin:40px auto; padding:0 16px;
+    }
+    .header{
+      display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px;
+    }
+    h1{font-size:clamp(1.4rem, 1rem + 2.2vw, 2.2rem); margin:0}
+    .sub{color:var(--muted); font-size:.95rem}
+
+    .grid{display:grid; gap:16px; grid-template-columns:1fr;}
+    @media(min-width:960px){ .grid{grid-template-columns: 1fr 1fr;} }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.0));
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:18px; box-shadow:var(--shadow);
+      backdrop-filter: blur(4px);
+    }
+    .card h2{ margin:0 0 10px; font-size:1.1rem }
+    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    textarea, input[type="text"]{
+      width:100%; min-height:110px; resize:vertical; padding:12px 14px;
+      background:#0c0f22; color:var(--text); border:1px solid var(--border);
+      border-radius:12px; outline:none; box-shadow: inset 0 1px 0 rgba(255,255,255,.03);
+    }
+    textarea::placeholder{color:#7f86a9}
+    .hint{ color:var(--muted); font-size:.85rem; margin-top:8px }
+
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+    button, .chip{
+      border:1px solid var(--border); background:#0b0e1c; color:var(--text);
+      border-radius:14px; padding:8px 12px; cursor:pointer; transition: .2s transform, .2s background, .2s border-color;
+    }
+    button:hover{ transform: translateY(-1px); border-color: rgba(124,92,255,.5) }
+    .primary{ background: linear-gradient(90deg, var(--accent), #9f7bff); border-color: transparent }
+    .ghost{ background: transparent }
+
+    .stats{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; margin-top:12px }
+    @media(min-width:600px){ .stats{ grid-template-columns: repeat(4, minmax(0,1fr)); } }
+    .stat{
+      background:#0c1027; border:1px solid var(--border); border-radius:14px; padding:12px;
+    }
+    .stat .label{ color:var(--muted); font-size:.8rem }
+    .stat .value{ font-size:1.2rem; font-weight:700; margin-top:2px }
+
+    .list{ margin-top:12px; display:flex; flex-wrap:wrap; gap:8px }
+    .chip{ font-size:.9rem; background:#0e1230 }
+
+    .divider{ height:1px; background:var(--border); margin:14px 0 }
+
+    .section-title{ font-weight:700; margin:6px 0 8px 0; color:#d7dbff }
+
+    table{ width:100%; border-collapse: collapse; margin-top:10px; }
+    th, td{ text-align:left; padding:10px; border-bottom:1px solid var(--border) }
+    th{ color:var(--muted); font-weight:600; font-size:.9rem }
+    tr:hover td{ background:#0e1333 }
+    .badge{ padding:2px 8px; border-radius:999px; font-size:.75rem; border:1px solid var(--border); }
+    .ok{ color: var(--accent-2); border-color: rgba(62,224,173,.45)}
+    .bad{ color: var(--danger); border-color: rgba(255,107,107,.45)}
+
+    .footer{ color:var(--muted); font-size:.85rem; text-align:center; margin-top:24px }
+    .kbd{ border:1px solid var(--border); border-bottom-width:2px; padding:2px 6px; border-radius:6px; background:#0b0e1c }
+
+    .sr{ position:absolute; left:-9999px }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>🍓 Fruit & 🔢 Number Analyzer</h1>
+        <div class="sub">Paste comma/space/line-separated values. The analysis updates live.</div>
+      </div>
+      <div class="row">
+        <button id="demoBtn" class="ghost">Load Demo</button>
+        <button id="clearBtn" class="ghost">Clear</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="card" aria-labelledby="fruitsTitle">
+        <h2 id="fruitsTitle">Fruits</h2>
+        <textarea id="fruitsInput" placeholder="e.g., mango, banana, apple\nOr one per line"></textarea>
+        <div class="hint">Tips: duplicates are okay • we'll trim and ignore blanks • try <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> to sort A→Z.</div>
+
+        <div class="stats" id="fruitStats">
+        </div>
+        <div class="section-title">Top Fruits</div>
+        <div class="list" id="topFruits"></div>
+        <div class="divider"></div>
+        <div class="section-title">Alphabetical</div>
+        <div class="list" id="alphaFruits"></div>
+      </section>
+
+      <section class="card" aria-labelledby="numbersTitle">
+        <h2 id="numbersTitle">Numbers</h2>
+        <textarea id="numbersInput" placeholder="e.g., 12 7 -3 7 0 11 4.5"></textarea>
+        <div class="row actions">
+          <button id="sortAsc" class="ghost">Sort ↑</button>
+          <button id="sortDesc" class="ghost">Sort ↓</button>
+          <button id="uniqueBtn" class="ghost">Unique</button>
+          <button id="copyBtn" class="ghost">Copy</button>
+          <button id="randomBtn" class="primary">Add 10 Random</button>
+        </div>
+
+        <div class="stats" id="numberStats">
+        </div>
+
+        <div class="section-title">Details</div>
+        <table id="numbersTable" aria-label="Number details table">
+          <thead>
+            <tr>
+              <th>Value</th>
+              <th>Type</th>
+              <th>Prime?</th>
+              <th>Factors (≤ 100)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </div>
+
+    <p class="footer">Pro tip: Press <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> inside a box to tidy & sort.<br/>Built with vanilla HTML, CSS, and JavaScript.</p>
+  </div>
+
+  <script>
+    const $ = (s, el=document) => el.querySelector(s);
+    const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+
+    const fruitsInput = $('#fruitsInput');
+    const numbersInput = $('#numbersInput');
+
+    const fruitStatsEl = $('#fruitStats');
+    const topFruitsEl = $('#topFruits');
+    const alphaFruitsEl = $('#alphaFruits');
+
+    const numberStatsEl = $('#numberStats');
+    const numbersTableBody = $('#numbersTable tbody');
+
+    const demoBtn = $('#demoBtn');
+    const clearBtn = $('#clearBtn');
+    const sortAscBtn = $('#sortAsc');
+    const sortDescBtn = $('#sortDesc');
+    const uniqueBtn = $('#uniqueBtn');
+    const copyBtn = $('#copyBtn');
+    const randomBtn = $('#randomBtn');
+
+    function tokenize(raw){
+      return raw
+        .split(/[\n,;\t ]+/)
+        .map(s=>s.trim())
+        .filter(Boolean);
+    }
+
+    function parseNumbers(raw){
+      return tokenize(raw)
+        .map(x => Number(x))
+        .filter(n => Number.isFinite(n));
+    }
+
+    function unique(arr){
+      return [...new Set(arr)];
+    }
+
+    function frequencies(arr){
+      const m = new Map();
+      for(const x of arr){ m.set(x, (m.get(x)||0)+1); }
+      return m;
+    }
+
+    function mean(arr){ return arr.length? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+    function median(arr){ if(!arr.length) return 0; const s=[...arr].sort((a,b)=>a-b); const m=Math.floor(s.length/2); return s.length%2? s[m] : (s[m-1]+s[m])/2; }
+    function mode(arr){ if(!arr.length) return null; const f=frequencies(arr); let best=null, bestC=0; for(const [k,v] of f){ if(v>bestC){ best=k; bestC=v; }} return {value:best, count:bestC}; }
+
+    function isPrime(n){
+      if(!Number.isInteger(n) || n<2) return false;
+      if(n%2===0) return n===2;
+      const r = Math.floor(Math.sqrt(n));
+      for(let i=3;i<=r;i+=2){ if(n%i===0) return false; }
+      return true;
+    }
+
+    function factors(n){
+      const lim = 100;
+      const res=[];
+      const absn = Math.abs(Math.trunc(n));
+      if(absn===0) return [0];
+      for(let i=1;i<=Math.min(absn, lim);i++){
+        if(absn % i === 0){ res.push(i); }
+        if(res.length>200) break;
+      }
+      return res;
+    }
+
+    function vowel(ch){ return /[aeiou]/i.test(ch); }
+    function isPalindrome(s){ const t=s.toLowerCase(); return t === t.split('').reverse().join(''); }
+
+    function renderStat(container, items){
+      container.innerHTML = items.map(({label, value})=>`
+        <div class="stat"><div class="label">${label}</div><div class="value">${value}</div></div>
+      `).join('');
+    }
+
+    function renderChips(container, arr){
+      container.innerHTML = arr.map(s=>`<span class="chip">${escapeHtml(String(s))}</span>`).join('');
+    }
+
+    function escapeHtml(str){
+      return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+    }
+
+    function analyzeFruits(){
+      const items = tokenize(fruitsInput.value);
+      const cleaned = items.map(x=>x.replace(/[^a-zA-Z\-\s]/g,'').trim()).filter(Boolean);
+      const total = cleaned.length;
+      const uniqueItems = unique(cleaned.map(s=>s.toLowerCase()));
+      const avgLen = cleaned.length ? (cleaned.reduce((a,b)=>a+b.length,0)/cleaned.length) : 0;
+      const startsVowel = cleaned.filter(s=> vowel(s[0]||'')).length;
+      const startsConsonant = total - startsVowel;
+      const palindromes = cleaned.filter(s=> s.length>1 && isPalindrome(s));
+      const freq = frequencies(cleaned.map(s=>s.toLowerCase()));
+      const top = [...freq.entries()].sort((a,b)=> b[1]-a[1]).slice(0,10);
+
+      renderStat(fruitStatsEl,[
+        {label:'Total', value: total},
+        {label:'Unique', value: uniqueItems.length},
+        {label:'Avg Length', value: avgLen.toFixed(2)},
+        {label:'Vowel Start', value: `${startsVowel} / ${total}`},
+      ]);
+
+      renderChips(topFruitsEl, top.map(([k,v])=> `${k} ×${v}`));
+      const alpha = [...uniqueItems].sort((a,b)=> a.localeCompare(b));
+      renderChips(alphaFruitsEl, alpha);
+
+      fruitsInput.setAttribute('aria-description', `Total ${total}, Unique ${uniqueItems.length}, Avg length ${avgLen.toFixed(2)}, Vowel start ${startsVowel}`);
+    }
+
+    function analyzeNumbers(){
+      const nums = parseNumbers(numbersInput.value);
+      const count = nums.length;
+      const sorted = [...nums].sort((a,b)=>a-b);
+      const sum = nums.reduce((a,b)=>a+b,0);
+      const avg = mean(nums);
+      const med = median(nums);
+      const md = mode(nums);
+      const min = count? sorted[0] : 0;
+      const max = count? sorted[sorted.length-1] : 0;
+      const range = count? (max-min) : 0;
+      const evens = nums.filter(n=> Math.trunc(n)%2===0).length;
+      const odds = count - evens;
+      const zeros = nums.filter(n=> n===0).length;
+      const positives = nums.filter(n=> n>0).length;
+      const negatives = nums.filter(n=> n<0).length;
+      const primes = nums.filter(n=> isPrime(n));
+
+      renderStat(numberStatsEl,[
+        {label:'Count', value: count},
+        {label:'Sum', value: fmt(sum)},
+        {label:'Average', value: fmt(avg)},
+        {label:'Median', value: fmt(med)},
+        {label:'Mode', value: md? `${fmt(md.value)} (×${md.count})` : '—'},
+        {label:'Min → Max', value: count? `${fmt(min)} → ${fmt(max)}` : '—'},
+        {label:'Range', value: fmt(range)},
+        {label:'Even | Odd', value: `${evens} | ${odds}`},
+      ]);
+
+      numbersTableBody.innerHTML = sorted.map(n => {
+        const badge = Number.isInteger(n) ? '<span class="badge">integer</span>' : '<span class="badge">decimal</span>';
+        const prime = isPrime(n) ? '<span class="badge ok">yes</span>' : '<span class="badge bad">no</span>';
+        const fac = Number.isInteger(n) ? factors(n).join(', ') : '—';
+        return `<tr>
+          <td>${fmt(n)}</td>
+          <td>${badge}</td>
+          <td>${prime}</td>
+          <td>${fac || '—'}</td>
+        </tr>`;
+      }).join('');
+
+      numbersInput.setAttribute('aria-description', `Count ${count}, Sum ${fmt(sum)}, Avg ${fmt(avg)}, Median ${fmt(med)}`);
+    }
+
+    function fmt(n){
+      if(!Number.isFinite(n)) return '—';
+      const s = Math.abs(n) >= 1e6 ? n.toExponential(2) : n.toFixed(4);
+      return s.replace(/\.0+($|e)/,'$1').replace(/(\.[0-9]*?)0+($)/,'$1');
+    }
+
+    function handleInputs(){ analyzeFruits(); analyzeNumbers(); }
+    fruitsInput.addEventListener('input', analyzeFruits);
+    numbersInput.addEventListener('input', analyzeNumbers);
+
+    function tidyAndSort(el, isAlpha=false){
+      const items = tokenize(el.value);
+      const joined = isAlpha
+        ? items.map(s=>s.trim()).filter(Boolean).sort((a,b)=> a.localeCompare(b)).join('\n')
+        : parseNumbers(el.value).sort((a,b)=>a-b).join(' ');
+      el.value = joined;
+      el.dispatchEvent(new Event('input'));
+    }
+
+    [fruitsInput, numbersInput].forEach(el => {
+      el.addEventListener('keydown', e => {
+        if(e.ctrlKey && e.key === 'Enter'){
+          e.preventDefault();
+          tidyAndSort(el, el===fruitsInput);
+        }
+      });
+    });
+
+    sortAscBtn.addEventListener('click', ()=> tidyAndSort(numbersInput, false));
+    sortDescBtn.addEventListener('click', ()=>{
+      const arr = parseNumbers(numbersInput.value).sort((a,b)=>b-a);
+      numbersInput.value = arr.join(' ');
+      analyzeNumbers();
+    });
+    uniqueBtn.addEventListener('click', ()=>{
+      const arr = unique(parseNumbers(numbersInput.value));
+      numbersInput.value = arr.join(' ');
+      analyzeNumbers();
+    });
+    copyBtn.addEventListener('click', async ()=>{
+      try{
+        await navigator.clipboard.writeText(numbersInput.value);
+        copyBtn.textContent='Copied!';
+        setTimeout(()=> copyBtn.textContent='Copy', 900);
+      }catch(e){ alert('Copy failed.'); }
+    });
+    randomBtn.addEventListener('click', ()=>{
+      const rnd = Array.from({length:10}, ()=> Math.round((Math.random()*200)-100));
+      const existing = parseNumbers(numbersInput.value);
+      numbersInput.value = existing.concat(rnd).join(' ');
+      analyzeNumbers();
+    });
+
+    demoBtn.addEventListener('click', ()=>{
+      fruitsInput.value = 'mango, banana, apple, mango, durian, banana, avocado, papaya, guyabano, melon, lemon, banana, rambutan, atis, pomelo, mango';
+      numbersInput.value = '12 7 -3 7 0 11 4.5 18 2 2 101 37 64 12 -8 0 15';
+      handleInputs();
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      fruitsInput.value=''; numbersInput.value='';
+      handleInputs();
+    });
+
+    handleInputs();
+  </script>
+</body>
+</html>
